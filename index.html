@@ -1378,6 +1378,17 @@ function calc() {
 
   const totalIncome = Math.max(0, totalIncomeBefore - dualAdjDed);
 
+  // 合計所得金額（繰越控除「前」。国税庁用語集）＝ 総所得金額 ＋ 申告分離課税の所得（申告した株式等譲渡・①③配当）。
+  //   基礎控除・配偶者（特別）控除の本人所得区分・調整控除（2,500万円）・非課税判定に使用。当年内の損益通算は反映する。
+  //   申告しない株式等譲渡・配当は含めない（stockRev/stockCost は申告する場合のみ値を持つ）。
+  let ncS = stockRev - stockCost, ncL = divListedSep, ncB = divBondSep;
+  if (ncS < 0) {
+    let l = -ncS; ncS = 0;
+    const oL = Math.min(l, ncL); ncL -= oL; l -= oL;
+    const oB = Math.min(l, ncB); ncB -= oB;
+  }
+  const gokeiShotoku = totalIncome + ncS + ncL + ncB;
+
   // ---------- 配偶者控除 ----------
   const hasSpouse = chk('has-spouse');
   const spSalary  = hasSpouse ? getN('spouse-salary') : 0;
@@ -1387,8 +1398,8 @@ function calc() {
   const spEmpInc  = Math.max(0, spSalary - r.empDed(spSalary) - spShaho);
   const spTotal   = hasSpouse ? Math.max(0, spEmpInc + spOther) : 0;
 
-  const spouseDedIT = hasSpouse ? calcSpouseDed(totalIncome, spTotal, spEldy, r.spouseIT, r.ssIT, r.depLimit) : 0;
-  const spouseDedRT = hasSpouse ? calcSpouseDed(totalIncome, spTotal, spEldy, r.spouseRT, r.ssRT, r.depLimit) : 0;
+  const spouseDedIT = hasSpouse ? calcSpouseDed(gokeiShotoku, spTotal, spEldy, r.spouseIT, r.ssIT, r.depLimit) : 0;
+  const spouseDedRT = hasSpouse ? calcSpouseDed(gokeiShotoku, spTotal, spEldy, r.spouseRT, r.ssRT, r.depLimit) : 0;
 
   // ---------- 扶養控除 ----------
   const depGeneral = getI('dep-general');
@@ -1517,14 +1528,6 @@ function calc() {
   const fuyoN     = depGeneral + depSpecific + depMinor + depEldCo + depEldOt
                   + ((hasSpouse && spTotal <= r.depLimit) ? 1 : 0);
   const hasFuyo   = fuyoN > 0;
-  // 合計所得金額（繰越控除「前」）：均等割の非課税判定に使用。当年内の損益通算は反映する。
-  let ncS = stockRev - stockCost, ncL = divListedSep, ncB = divBondSep;
-  if (ncS < 0) {
-    let l = -ncS; ncS = 0;
-    const oL = Math.min(l, ncL); ncL -= oL; l -= oL;
-    const oB = Math.min(l, ncB); ncB -= oB;
-  }
-  const gokeiShotoku = totalIncome + ncS + ncL + ncB;   // 合計所得金額（繰越控除前）
   // 非課税限度額（1級地）：均等割 35万×(本人＋扶養人数)＋10万＋(扶養ありのとき21万)
   //                        所得割 35万×(本人＋扶養人数)＋10万＋(扶養ありのとき32万)
   const levelFlat = 350000 * (1 + fuyoN) + 100000 + (hasFuyo ? 210000 : 0);
@@ -1539,7 +1542,7 @@ function calc() {
   const housingLoan = getN('housing-loan');
 
   // ---------- 所得税計算 ----------
-  const basicIT = r.basicIT(totalIncome);
+  const basicIT = r.basicIT(gokeiShotoku);   // 判定は合計所得金額
   const totalDedIT = shaho + ideco + lifeDedIT + eqDedIT + spouseDedIT + depDedIT + tokuteiDedIT
                    + disDedIT + spDedIT + swDedIT + medDed + donDed + basicIT;
 
@@ -1567,7 +1570,7 @@ function calc() {
   const totalIT   = incomeTax + recTax;
 
   // ---------- 住民税計算 ----------
-  const basicRT = r.basicRT(totalIncome);
+  const basicRT = r.basicRT(gokeiShotoku);   // 判定は合計所得金額
   // 住民税の寄附金控除は所得控除ではなく税額控除（地方税法37条の2/314条の7）のため、ここには算入しない
   const totalDedRT = shaho + ideco + lifeDedRT + eqDedRT + spouseDedRT + depDedRT + tokuteiDedRT
                    + disDedRT + spDedRT + swDedRT + medDed + basicRT;
@@ -1593,7 +1596,7 @@ function calc() {
   const divCreditRT   = munDivCredit + prefDivCredit;    // 表示用合計
 
   // 調整控除（人的控除額の差に基づく住民税の税額控除。市3%/都2%）
-  const adj = calcAdjustmentRT(totalIncome, taxableRT, {
+  const adj = calcAdjustmentRT(gokeiShotoku, taxableRT, {
     // 控除対象配偶者（配偶者控除の対象）のみ。配偶者特別控除は法定の対象（配偶者所得55万円未満）に該当し得ない
     spouse: (hasSpouse && spTotal <= r.depLimit) ? (spouseDedIT - spouseDedRT) : 0,
     dep: depDedIT - depDedRT,
