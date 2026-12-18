@@ -793,6 +793,8 @@
         <span class="lbl">所得金額調整控除（給与＋年金）</span><span class="val" id="s-dual-adj"></span>
       </div>
       <div class="result-row total"><span class="lbl">総所得金額</span><span class="val" id="s-total-income">―</span></div>
+      <div class="result-row sub" id="s-sep-income-row" style="display:none"><span class="lbl">申告分離の所得（繰越控除前）</span><span class="val" id="s-sep-income">―</span></div>
+      <div class="result-row"><span class="lbl">合計所得金額（控除の判定基準）</span><span class="val" id="s-gokei">―</span></div>
     </div>
     <div class="result-section">
       <h3>課税所得と実効税率</h3>
@@ -801,7 +803,9 @@
       <hr class="sep">
       <div class="result-row"><span class="lbl">所得税実効税率</span><span class="val" id="s-eff-it">―</span></div>
       <div class="result-row"><span class="lbl">住民税実効税率</span><span class="val" id="s-eff-rt">―</span></div>
-      <div class="result-row"><span class="lbl">合計実効税率（対年収）</span><span class="val" id="s-eff-total">―</span></div>
+      <div class="result-row"><span class="lbl">合計実効税率</span><span class="val" id="s-eff-total">―</span></div>
+      <div class="result-row sub"><span class="lbl">収入合計（実効税率の分母）</span><span class="val" id="s-revenue">―</span></div>
+      <div class="hint" style="margin-top:6px">実効税率 ＝ 年間税負担額（源泉徴収済みを含む）÷ 収入合計。収入合計は給与・事業・不動産・年金・雑・配当・一時の収入と、株式等・FXの利益の合計です。</div>
     </div>
   </div>
 
@@ -814,6 +818,8 @@
         <span class="lbl">所得金額調整控除（給与＋年金）</span><span class="val deduction" id="it-dual-adj"></span>
       </div>
       <div class="result-row total"><span class="lbl">総所得金額</span><span class="val" id="it-total-income">―</span></div>
+      <div class="result-row sub" id="it-sep-income-row" style="display:none"><span class="lbl">申告分離の所得（繰越控除前）</span><span class="val" id="it-sep-income">―</span></div>
+      <div class="result-row"><span class="lbl">合計所得金額（控除の判定基準）</span><span class="val" id="it-gokei">―</span></div>
     </div>
     <hr class="sep">
     <div class="result-section">
@@ -861,6 +867,8 @@
     <div class="result-section">
       <h3>所得・控除の計算</h3>
       <div class="result-row"><span class="lbl">総所得金額</span><span class="val" id="rt-total-income">―</span></div>
+      <div class="result-row sub" id="rt-sep-income-row" style="display:none"><span class="lbl">申告分離の所得（繰越控除前）</span><span class="val" id="rt-sep-income">―</span></div>
+      <div class="result-row"><span class="lbl">合計所得金額（控除の判定基準）</span><span class="val" id="rt-gokei">―</span></div>
       <div class="result-row sub"><span class="lbl">社会保険料控除</span><span class="val negative" id="rt-shaho">―</span></div>
       <div class="result-row sub"><span class="lbl">iDeCo等掛金控除</span><span class="val negative" id="rt-ideco">―</span></div>
       <div class="result-row sub"><span class="lbl">生命保険料控除（上限7万円）</span><span class="val negative" id="rt-life">―</span></div>
@@ -872,7 +880,7 @@
       <div class="result-row sub"><span class="lbl">ひとり親・寡婦控除</span><span class="val negative" id="rt-sp">―</span></div>
       <div class="result-row sub"><span class="lbl">勤労学生控除</span><span class="val negative" id="rt-sw">―</span></div>
       <div class="result-row sub"><span class="lbl">医療費控除</span><span class="val negative" id="rt-med">―</span></div>
-      <div class="result-row sub"><span class="lbl">基礎控除（43万円）</span><span class="val negative" id="rt-basic">―</span></div>
+      <div class="result-row sub"><span class="lbl">基礎控除（最高43万円）</span><span class="val negative" id="rt-basic">―</span></div>
       <div class="result-row total"><span class="lbl">所得控除合計</span><span class="val" id="rt-ded-total">―</span></div>
     </div>
     <hr class="sep">
@@ -891,7 +899,7 @@
       <div class="result-row sub"><span class="lbl">森林環境税（国税）</span><span class="val" id="rt-forest">―</span></div>
       <div class="result-row"><span class="lbl">市民税額（所得割＋均等割）</span><span class="val" id="rt-mun-total">―</span></div>
       <div class="result-row"><span class="lbl">都民税額（所得割＋均等割）</span><span class="val" id="rt-pref-total">―</span></div>
-      <div class="result-row total"><span class="lbl">住民税合計（令和8年度）</span><span class="val" id="rt-total">―</span></div>
+      <div class="result-row total"><span class="lbl" id="rt-total-lbl">住民税合計（令和8年度）</span><span class="val" id="rt-total">―</span></div>
       <div class="result-row sub" id="rt-refund-row" style="display:none"><span class="lbl">うち還付される住民税（配当割額控除の超過分）</span><span class="val" id="rt-refund">―</span></div>
     </div>
   </div>
@@ -1730,7 +1738,7 @@ function calc() {
                         ? Math.min(getN('div-listed-foreign'), divListedRev) : 0;
   let ftCreditIT = 0;
   if (ftForeignTax > 0 && ftForeignIncome > 0) {
-    const ftIncomeTotal = totalIncome + taxableSep;                // 所得総額（総合＋申告分離）
+    const ftIncomeTotal = gokeiShotoku;                            // 所得総額（繰越控除前の総合＋申告分離。所令222条）
     const ftRatio  = ftIncomeTotal > 0 ? Math.min(1, ftForeignIncome / ftIncomeTotal) : 0;
     const ftBaseIT  = incomeTax + stockTaxITFinal;                 // 所得税額（復興税抜き・総合＋分離）
     const ftBaseRec = recTax + stockTaxRec;                        // 復興特別所得税額
@@ -1764,7 +1772,10 @@ function calc() {
   // ===================================================================
 
   // --- まとめタブ ---
-  const baseSalary = salary || 1; // 実効税率計算用
+  // 実効税率の分母：収入合計（申告しない配当・株式譲渡も、税負担額に源泉分を含めるため算入）
+  const revenueTotal = salary + busRev + reRev + pensionRev + miscRev + tempRev
+                     + divListedRev + divUnlistedComp + divBondRev + stockGainPositive + Math.max(0, fxGain);
+  const effPct = (v) => revenueTotal > 0 ? fmtPct(v / revenueTotal) : '―';
   set('total-tax-display', fmt(grandTotal));
   set('total-tax-sub', `所得税 ${itBurden.toLocaleString()} 円 ＋ 住民税 ${rtBurden.toLocaleString()} 円` +
     ` ＋ 分離課税 ${withheldTotal.toLocaleString()} 円` +
@@ -1821,11 +1832,21 @@ function calc() {
   }
 
   set('s-total-income', fmt(totalIncome));
+  // 申告分離課税の所得（繰越控除前）と合計所得金額（基礎控除等の判定基準）
+  const sepIncomeGokei = gokeiShotoku - totalIncome;
+  ['s', 'it', 'rt'].forEach(px => {
+    el(px + '-sep-income-row').style.display = sepIncomeGokei > 0 ? '' : 'none';
+    set(px + '-sep-income', fmt(sepIncomeGokei));
+    set(px + '-gokei', fmt(gokeiShotoku));
+  });
+  const ry = parseInt(el('year-select').value) - 2018 + 1;   // 令和N年分の所得 → 令和N+1年度の住民税
+  set('rt-total-lbl', `住民税合計（令和${ry}年度）`);
   set('s-taxable-it', fmt(taxableIT));
   set('s-taxable-rt', fmt(taxableRT));
-  set('s-eff-it', fmtPct(itGrand / baseSalary));
-  set('s-eff-rt', fmtPct(rtGrand / baseSalary));
-  set('s-eff-total', fmtPct(grandTotal / baseSalary));
+  set('s-eff-it', effPct(itBurden));
+  set('s-eff-rt', effPct(rtBurden));
+  set('s-eff-total', effPct(grandTotal));
+  set('s-revenue', fmt(revenueTotal));
 
   // --- 所得税タブ ---
   set('it-total-income', fmt(totalIncome));
@@ -1847,7 +1868,7 @@ function calc() {
   set('it-taxable', fmt(taxableIT));
   set('it-rate', (itRate * 100).toFixed(0) + ' %');
   set('it-base', fmt(itBase));
-  set('it-div-ded', divCreditIT > 0 ? '▲ ' + fmt(divCreditIT) : '0 円');
+  set('it-div-ded', divCreditToIT > 0 ? '▲ ' + fmt(divCreditToIT) : '0 円');   // 引ききれない分は分離課税タブで控除
   set('it-housing', housingFromIT > 0 ? '▲ ' + fmt(housingFromIT) : '0 円');
   set('it-tax', fmt(incomeTax));
   set('it-rec', fmt(recTax));
