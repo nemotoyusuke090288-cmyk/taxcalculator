@@ -233,6 +233,9 @@
       <button class="income-type-btn" id="btn-stock" onclick="toggleIncome('stock')">
         <span class="btn-icon">📈</span>株式等<br>譲渡所得
       </button>
+      <button class="income-type-btn" id="btn-fx" onclick="toggleIncome('fx')">
+        <span class="btn-icon">💱</span>FX<br>（先物取引）
+      </button>
     </div>
 
     <!-- 給与所得 -->
@@ -469,6 +472,20 @@
       </div>
       <div class="hint" id="stock-hint-declare">所得税15%＋復興税0.315%＋住民税5%＝20.315%の税率で別途計算します（総所得に含みません）。源泉徴収された税額は申告で精算され、税額が源泉税より少なければ還付されます。</div>
       <div class="hint" id="stock-hint-none" style="display:none">申告しない場合、譲渡益は所得税・住民税の計算にも合計所得金額（配偶者控除・基礎控除等の判定）にも含めません。源泉徴収された税額は「源泉徴収済み税額（未申告・分離）」として年間税負担額に加算します。譲渡損失の繰越や他の所得との損益通算には申告が必要です（租税特別措置法37条の11の5）。</div>
+    </div>
+
+    <!-- 先物取引に係る雑所得等（FX等・申告分離） -->
+    <div class="income-block" id="block-fx" style="display:none">
+      <div class="income-block-title">💱 FX（先物取引に係る雑所得等・申告分離課税）</div>
+      <div class="field-row">
+        <div><label>年間の損益（差金等決済）</label><div class="sub-label">国内の登録業者・取引所のFX、CFD、先物・オプション等の合計。手数料等の経費を差し引いた金額。損失はマイナスで入力</div></div>
+        <div class="input-with-unit"><input type="number" id="fx-gain" value="0" step="10000"><span class="unit">円</span></div>
+      </div>
+      <div class="field-row">
+        <div><label>繰越損失</label><div class="sub-label">前年以前3年内に生じ、確定申告で繰り越している損失額</div></div>
+        <div class="input-with-unit"><input type="number" id="fx-loss" value="0" min="0" step="10000"><span class="unit">円</span></div>
+      </div>
+      <div class="hint">所得税15%＋復興税0.315%＋住民税5%＝20.315%で別途計算します（源泉徴収はないため全額を申告で納付）。損失は他の所得（株式・配当・給与等）と通算できず、確定申告により翌年以後3年間繰り越せます（租税特別措置法41条の14・41条の15）。利益は合計所得金額に含まれ、基礎控除・配偶者控除等の判定に影響します。海外の未登録業者のFXは総合課税の雑所得のため「雑所得（副業等）」に入力してください。</div>
     </div>
   </div>
 </div>
@@ -910,14 +927,20 @@
     </div>
     <div id="dividend-separate-result" style="display:none">
       <div class="separate-tax-box">
-        <div class="stb-title">📊 申告分離課税（上場配当・公社債等）＋ 株式等譲渡所得の損益通算</div>
+        <div class="stb-title">📊 申告分離課税（上場配当・公社債等・株式等譲渡・FX等）</div>
         <div class="result-row sub"><span class="lbl">株式等の譲渡所得</span><span class="val" id="div-sep-stock-gain">―</span></div>
         <div class="result-row sub"><span class="lbl">① 上場株式等の配当等</span><span class="val" id="div-sep-rev">―</span></div>
         <div class="result-row sub"><span class="lbl">③ 公社債投資信託等</span><span class="val" id="div-sep-bond-rev">―</span></div>
-        <div class="result-row total"><span class="lbl">課税標準（損益通算後・1,000円未満切捨）</span><span class="val" id="div-sep-taxable">―</span></div>
+        <div class="result-row total"><span class="lbl">課税標準（株式等・配当。損益通算後・1,000円未満切捨）</span><span class="val" id="div-sep-taxable">―</span></div>
+        <div id="div-sep-fx-rows" style="display:none">
+          <div class="result-row sub"><span class="lbl">FX等（先物取引に係る雑所得等）の損益</span><span class="val" id="div-sep-fx-gain">―</span></div>
+          <div class="result-row sub"><span class="lbl">繰越損失の控除</span><span class="val negative" id="div-sep-fx-loss">―</span></div>
+          <div class="result-row total"><span class="lbl">課税標準（FX等・1,000円未満切捨）</span><span class="val" id="div-sep-fx-base">―</span></div>
+          <div class="result-row sub" id="div-sep-fx-carry-row" style="display:none"><span class="lbl">翌年以後に繰り越せる損失（3年以内）</span><span class="val" id="div-sep-fx-carry">―</span></div>
+        </div>
         <hr class="sep">
         <div class="stb-subtitle" style="font-weight:700;margin:4px 0">■ 所得税分（→所得税タブで精算）</div>
-        <div class="result-row sub"><span class="lbl">算出所得税（課税標準×15%）</span><span class="val" id="div-sep-it-raw">―</span></div>
+        <div class="result-row sub"><span class="lbl">算出所得税（各課税標準×15%）</span><span class="val" id="div-sep-it-raw">―</span></div>
         <div class="result-row sub" id="div-sep-divcredit-row" style="display:none"><span class="lbl">配当控除（総合の算出税額からのあふれ分）</span><span class="val negative" id="div-sep-divcredit">―</span></div>
         <div class="result-row sub" id="div-sep-housing-row" style="display:none"><span class="lbl">住宅ローン控除（総合からのあふれ分）</span><span class="val negative" id="div-sep-housing">―</span></div>
         <div class="result-row sub"><span class="lbl">所得税（控除後）</span><span class="val" id="div-sep-it">―</span></div>
@@ -1300,6 +1323,10 @@ function calc() {
   const stockRev   = stockDeclared ? getN('stock-rev')   : 0;
   const stockCost  = stockDeclared ? getN('stock-cost')  : 0;
   const stockLoss  = stockDeclared ? getN('stock-loss')  : 0;
+  // 先物取引に係る雑所得等（国内FX等。措法41条の14）。損失は他の所得と通算不可、繰越は3年（41条の15）。
+  const fxGain     = activeIncomes.fx ? getN('fx-gain') : 0;                 // 当年の損益（損失はマイナス）
+  const fxLoss     = activeIncomes.fx ? Math.max(0, getN('fx-loss')) : 0;    // 繰越損失
+  const fxNet      = Math.max(0, fxGain - fxLoss);                           // 繰越控除後（課税対象。0未満は0）
 
   // 配当所得 ── ①上場株式等（申告分離 or 総合課税）、②非上場株式等（総合課税のみ）、③公社債投資信託等（申告分離のみ）
   const divListedMethod   = activeIncomes.dividend ? (el('div-listed-method')?.value   ?? 'none') : 'none';
@@ -1380,6 +1407,7 @@ function calc() {
 
   // 合計所得金額（繰越控除「前」。国税庁用語集）＝ 総所得金額 ＋ 申告分離課税の所得（申告した株式等譲渡・①③配当）。
   //   基礎控除・配偶者（特別）控除の本人所得区分・調整控除（2,500万円）・非課税判定に使用。当年内の損益通算は反映する。
+  //   先物取引に係る雑所得等（FX）は他の所得と通算できないため、利益のみ単独で加算する。
   //   申告しない株式等譲渡・配当は含めない（stockRev/stockCost は申告する場合のみ値を持つ）。
   let ncS = stockRev - stockCost, ncL = divListedSep, ncB = divBondSep;
   if (ncS < 0) {
@@ -1387,7 +1415,7 @@ function calc() {
     const oL = Math.min(l, ncL); ncL -= oL; l -= oL;
     const oB = Math.min(l, ncB); ncB -= oB;
   }
-  const gokeiShotoku = totalIncome + ncS + ncL + ncB;
+  const gokeiShotoku = totalIncome + ncS + ncL + ncB + Math.max(0, fxGain);   // FXも繰越控除前
 
   // ---------- 配偶者控除 ----------
   const hasSpouse = chk('has-spouse');
@@ -1460,12 +1488,15 @@ function calc() {
     const offL = Math.min(loss, sepDivLNet); sepDivLNet -= offL; loss -= offL;
     const offB = Math.min(loss, sepDivBNet); sepDivBNet -= offB; loss -= offB;
   }
-  const taxableSep = sepStockNet + sepDivLNet + sepDivBNet;       // 総所得金額等の判定用（損益通算後・切捨前）
+  const taxableSep = sepStockNet + sepDivLNet + sepDivBNet + fxNet; // 総所得金額等の判定用（損益通算後・繰越控除後・切捨前）
   // 課税標準は種類ごとに1,000円未満切捨してから合算（確定申告書 第三表方式：切捨後合算）
   const taxableSepBase = Math.floor(sepStockNet / 1000) * 1000
                        + Math.floor(sepDivLNet / 1000) * 1000
                        + Math.floor(sepDivBNet / 1000) * 1000;   // 課税標準 → 税額計算に使用
-  const stockTaxITRaw  = Math.floor(taxableSepBase * 0.15);
+  // 先物取引に係る雑所得等は株式等と通算せず、独立の課税標準（1,000円未満切捨）・税額で計算して合算
+  const fxBase         = Math.floor(fxNet / 1000) * 1000;
+  const fxTaxITRaw     = Math.floor(fxBase * 0.15);
+  const stockTaxITRaw  = Math.floor(taxableSepBase * 0.15) + fxTaxITRaw;   // 申告分離の算出所得税（株式等＋FX）
 
   // ---------- ①③配当の源泉徴収税額（区分ごとに実額入力>0優先・なければ収入×率で概算） ----------
   // 各区分（①上場・③公社債）の入力欄に置いた源泉徴収税額（所得税）・配当割（住民税）を使用。
@@ -1582,8 +1613,8 @@ function calc() {
   // 総合課税：市6%/都4%、申告分離：市3%/都2%。
   const munGeneral  = taxableRT * r.rtRates.mun;          // 総合課税・市民税分（税額控除前・円）
   const prefGeneral = taxableRT * r.rtRates.pref;         // 総合課税・都民税分
-  const munSep      = taxableSepBase * (r.rtRates.mun / 2);  // 申告分離・市民税分（3%）
-  const prefSep     = taxableSepBase * (r.rtRates.pref / 2); // 申告分離・都民税分（2%）
+  const munSep      = (taxableSepBase + fxBase) * (r.rtRates.mun / 2);  // 申告分離・市民税分（3%。株式等＋FX）
+  const prefSep     = (taxableSepBase + fxBase) * (r.rtRates.pref / 2); // 申告分離・都民税分（2%）
   const munInc      = munGeneral;                        // 表示用：総合課税の市民税所得割
   const prefInc     = prefGeneral;                       // 表示用：総合課税の都民税所得割
   const stockTaxRT  = munSep + prefSep;                  // 表示用：申告分離分の所得割（市3%＋都2%）
@@ -1891,7 +1922,8 @@ function calc() {
   // --- 分離課税タブ ---
   const hasStock    = stockDeclared && (stockRev > 0 || stockLoss > 0);
   const hasDivSep      = activeIncomes.dividend && (divListedSep > 0 || divBondSep > 0);
-  const hasSeparate    = hasStock || hasDivSep;
+  const hasFx          = activeIncomes.fx && (fxGain !== 0 || fxLoss > 0);
+  const hasSeparate    = hasStock || hasDivSep || hasFx;
   el('no-separate-msg').style.display      = (hasSeparate || stockUndecl) ? 'none' : '';
   // 申告しない株式等譲渡（源泉徴収で課税完結）
   el('stock-undecl-result').style.display  = stockUndecl ? '' : 'none';
@@ -1912,6 +1944,17 @@ function calc() {
     set('div-sep-rev',      divListedSep > 0 ? fmt(divListedSep) : '0 円');
     set('div-sep-bond-rev', divBondSep   > 0 ? fmt(divBondSep)   : '0 円');
     set('div-sep-taxable', fmt(taxableSepBase));
+    el('div-sep-fx-rows').style.display = hasFx ? '' : 'none';
+    if (hasFx) {
+      // 繰越損失は当年の利益の範囲でのみ控除。残りと当年の損失は翌年以後へ（期限3年は入力側で管理）
+      const fxLossUsed = Math.min(fxLoss, Math.max(0, fxGain));
+      const fxCarry    = (fxLoss - fxLossUsed) + Math.max(0, -fxGain);
+      set('div-sep-fx-gain', fxGain < 0 ? '▲ ' + fmt(-fxGain) + '（損失）' : fmt(fxGain));
+      set('div-sep-fx-loss', fxLossUsed > 0 ? '▲ ' + fmt(fxLossUsed) : '0 円');
+      set('div-sep-fx-base', fmt(fxBase));
+      el('div-sep-fx-carry-row').style.display = fxCarry > 0 ? '' : 'none';
+      set('div-sep-fx-carry', fmt(fxCarry));
+    }
     set('div-sep-it-raw',  fmt(stockTaxITRaw));
     el('div-sep-divcredit-row').style.display = divCreditToSep > 0 ? '' : 'none';
     set('div-sep-divcredit', '▲ ' + fmt(divCreditToSep));
@@ -1931,7 +1974,7 @@ function calc() {
 // ===================================================================
 const incomeActive = {
   salary: true, business: false, realestate: false, pension: false,
-  misc: false, dividend: false, temporary: false, stock: false
+  misc: false, dividend: false, temporary: false, stock: false, fx: false
 };
 
 function getActiveIncomes() { return { ...incomeActive }; }
